@@ -1,0 +1,14 @@
+{
+  "name": "SuperObra · Supervisión de Obra",
+  "short_name": "SuperObra",
+  "description": "App para supervisión de obra: fotos, observaciones categorizadas y reportes PDF.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a3355",
+  "theme_color": "#1a3355",
+  "orientation": "portrait",
+  "lang": "es",
+  "categories": ["productivity", "utilities", "business"],
+  "prefer_related_applications": false
+}

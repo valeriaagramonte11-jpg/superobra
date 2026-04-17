@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SuperObra">
+  <meta name="theme-color" content="#1a3355">
+  <title>SuperObra · Supervisión</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root{
+      --navy:#1a3355;--navy-dark:#0f2040;--navy-light:#2a4a72;
+      --amber:#f59e0b;
+      --gray-50:#f8fafc;--gray-100:#f1f5f9;--gray-200:#e2e8f0;
+      --gray-300:#cbd5e1;--gray-400:#94a3b8;--gray-500:#64748b;
+      --gray-600:#475569;--gray-700:#334155;--gray-800:#1e293b;
+      --c-obs:#3b82f6;--cb-obs:#eff6ff;
+      --c-ava:#10b981;--cb-ava:#ecfdf5;
+      --c-seg:#ef4444;--cb-seg:#fef2f2;
+      --c-mat:#8b5cf6;--cb-mat:#f5f3ff;
+      --c-def:#f97316;--cb-def:#fff7ed;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{height:-webkit-fill-available}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;
+      background:var(--gray-100);min-height:100vh;min-height:-webkit-fill-available;
+      -webkit-font-smoothing:antialiased;overscroll-behavior:none;
+    }
+
+    /* ── SCREENS ──────────────────────────────────────────────────
+       FIX: Especificidad correcta — ID selector (100) gana sobre
+       .screen.active (20), por lo que usamos !important en el
+       override específico de #setup-screen.active para garantizar
+       que display:none de .screen SÍ pueda ocultar el setup.
+    ─────────────────────────────────────────────────────────────── */
+    .screen{display:none}
+    .screen.active{display:block}
+    #setup-screen.active{display:flex!important;flex-direction:column;align-items:center;justify-content:center}
+
+    /* SETUP */
+    #setup-screen{
+      min-height:100vh;
+      background:linear-gradient(160deg,var(--navy-dark) 0%,var(--navy-light) 100%);
+      padding:32px 20px;
+      padding-top:calc(32px + env(safe-area-inset-top));
+      padding-bottom:calc(32px + env(safe-area-inset-bottom));
+    }
+    .setup-icon{font-size:52px;margin-bottom:16px}
+    .setup-title{font-size:30px;font-weight:800;color:#fff;letter-spacing:-.5px;margin-bottom:6px}
+    .setup-sub{font-size:15px;color:rgba(255,255,255,.55);margin-bottom:32px;text-align:center}
+    .setup-card{
+      background:white;border-radius:22px;padding:24px;
+      width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.35);
+    }
+    .setup-card h3{
+      font-size:13px;font-weight:700;color:var(--gray-400);
+      text-transform:uppercase;letter-spacing:.6px;margin-bottom:16px;
+    }
+    .logo-drop{
+      width:100%;height:90px;border:2px dashed var(--gray-300);border-radius:14px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:6px;cursor:pointer;margin-bottom:14px;overflow:hidden;background:var(--gray-50);
+    }
+    .logo-drop:active{background:var(--gray-100)}
+    .logo-drop img{max-width:100%;max-height:80px;object-fit:contain}
+    .logo-drop-text{font-size:13px;color:var(--gray-400);font-weight:500;text-align:center;line-height:1.6}
+
+    /* HEADER */
+    .header{
+      background:var(--navy);padding:0 16px 12px;
+      padding-top:calc(10px + env(safe-area-inset-top));
+      display:flex;align-items:center;justify-content:space-between;
+      position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.2);
+    }
+    .header-left{display:flex;align-items:center;gap:11px}
+    .hlogo{
+      width:42px;height:42px;border-radius:10px;background:rgba(255,255,255,.12);
+      display:flex;align-items:center;justify-content:center;overflow:hidden;
+      cursor:pointer;border:1.5px dashed rgba(255,255,255,.25);flex-shrink:0;
+    }
+    .hlogo:active{background:rgba(255,255,255,.2)}
+    .hlogo img{width:100%;height:100%;object-fit:contain}
+    .hlogo .ph{font-size:9px;color:rgba(255,255,255,.45);text-align:center;line-height:1.2;padding:2px}
+    .htext h1{font-size:17px;font-weight:800;color:#fff;letter-spacing:-.3px;line-height:1.1}
+    .htext .co{font-size:11px;color:rgba(255,255,255,.5);font-weight:500}
+    .hdate{font-size:11px;color:var(--amber);font-weight:600;text-align:right;line-height:1.4}
+    .menu-btn{
+      width:36px;height:36px;background:rgba(255,255,255,.1);border:none;border-radius:9px;
+      color:white;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+      -webkit-tap-highlight-color:transparent;margin-left:8px;flex-shrink:0;
+    }
+
+    /* CONTENT */
+    .content{padding:14px 14px 0;max-width:520px;margin:0 auto}
+
+    /* CARDS */
+    .card{background:white;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+    .card-title{font-size:11px;font-weight:800;color:var(--gray-400);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
+
+    /* FIELDS */
+    .field{margin-bottom:10px}
+    .field:last-child{margin-bottom:0}
+    .field label{display:block;font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:4px}
+    .field input,.field select,.field textarea{
+      width:100%;padding:11px 13px;border:1.5px solid var(--gray-200);border-radius:10px;
+      font-size:16px;font-family:inherit;color:var(--gray-800);background:var(--gray-50);
+      transition:border-color .15s;-webkit-appearance:none;appearance:none;
+    }
+    .field input:focus,.field select:focus,.field textarea:focus{
+      outline:none;border-color:var(--navy);background:white;
+    }
+    .field textarea{resize:none;min-height:76px;line-height:1.45}
+    .field select{
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2394a3b8' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 13px center;padding-right:34px;
+    }
+    .field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+    /* SUMMARY */
+    .sum-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+    .sum-item{text-align:center;padding:10px 3px 8px;border-radius:11px}
+    .sum-count{font-size:22px;font-weight:900;line-height:1}
+    .sum-lbl{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:3px;opacity:.8}
+    .sum-total{
+      display:flex;align-items:center;justify-content:space-between;
+      margin-top:10px;padding-top:10px;border-top:1px solid var(--gray-100);
+    }
+    .sum-total span:first-child{font-size:12px;color:var(--gray-500);font-weight:600}
+    .sum-total span:last-child{font-size:16px;font-weight:800;color:var(--gray-800)}
+
+    /* OBS LIST */
+    .obs-list{margin-bottom:12px}
+    .obs-card{
+      background:white;border-radius:14px;overflow:hidden;
+      margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);
+      border-left:4px solid var(--gray-200);
+    }
+    .obs-hdr{padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .obs-hdr-l{display:flex;align-items:center;gap:7px;flex-wrap:wrap;flex:1}
+    .obs-num{font-size:11px;font-weight:700;color:var(--gray-400)}
+    .obs-badge{padding:3px 8px;border-radius:6px;font-size:10px;font-weight:800;color:white;letter-spacing:.3px}
+    .obs-tag{padding:3px 8px;border-radius:6px;font-size:10px;font-weight:600;background:var(--gray-100);color:var(--gray-600)}
+    .obs-del{
+      background:none;border:none;font-size:16px;cursor:pointer;
+      color:var(--gray-300);padding:4px;-webkit-tap-highlight-color:transparent;border-radius:6px;
+    }
+    .obs-del:active{background:#fee2e2;color:#dc2626}
+    .obs-photo{width:100%;display:block;background:var(--gray-50);max-height:280px;object-fit:contain}
+    .obs-body{padding:10px 12px 12px}
+    .obs-text{font-size:14px;color:var(--gray-700);line-height:1.5}
+    .obs-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+
+    /* EMPTY */
+    .empty{text-align:center;padding:36px 20px;background:white;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+    .empty .emo{font-size:42px;display:block;margin-bottom:10px}
+    .empty p{font-size:15px;color:var(--gray-400);font-weight:500;line-height:1.5}
+
+    /* ACTION BAR */
+    .action-bar{
+      position:fixed;bottom:0;left:0;right:0;background:white;
+      border-top:1px solid var(--gray-200);padding:10px 14px;
+      padding-bottom:calc(10px + env(safe-area-inset-bottom));
+      display:flex;gap:10px;z-index:90;box-shadow:0 -4px 16px rgba(0,0,0,.06);
+    }
+    .spacer{height:84px}
+
+    /* BUTTONS */
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;
+      padding:13px 18px;border-radius:12px;border:none;font-size:15px;font-weight:700;
+      cursor:pointer;transition:transform .12s;-webkit-tap-highlight-color:transparent;
+      letter-spacing:-.1px;font-family:inherit;
+    }
+    .btn:active{transform:scale(.96)}
+    .btn-primary{background:var(--amber);color:#1a1000;flex:1}
+    .btn-navy{background:var(--navy);color:white}
+    .btn-outline{background:transparent;border:1.5px solid var(--gray-200);color:var(--gray-600)}
+    .btn-full{width:100%}
+    .btn-sm{padding:9px 14px;font-size:13px;border-radius:9px}
+
+    /* MODAL BOTTOM SHEET */
+    .overlay{
+      position:fixed;inset:0;background:rgba(10,20,40,.65);z-index:200;
+      display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s;
+    }
+    .overlay.open{opacity:1;pointer-events:all}
+    .sheet{
+      background:white;border-radius:24px 24px 0 0;width:100%;max-height:92vh;
+      overflow-y:auto;-webkit-overflow-scrolling:touch;
+      padding:0 16px 20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));
+      transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+    }
+    .overlay.open .sheet{transform:translateY(0)}
+    .handle{width:36px;height:4px;background:var(--gray-200);border-radius:2px;margin:12px auto 16px}
+    .sheet-title{font-size:19px;font-weight:800;color:var(--gray-800);margin-bottom:16px;letter-spacing:-.3px}
+    .photo-box{
+      width:100%;background:var(--gray-50);border-radius:14px;overflow:hidden;
+      margin-bottom:14px;display:flex;align-items:center;justify-content:center;min-height:80px;
+    }
+    .photo-box img{width:100%;max-height:220px;object-fit:contain;display:block}
+    .photo-ph{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:6px;padding:24px;cursor:pointer;width:100%;
+    }
+    .photo-ph span:first-child{font-size:36px}
+    .photo-ph span:last-child{font-size:13px;color:var(--gray-400);font-weight:500}
+    .retake-row{display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px}
+    .sheet-actions{display:flex;gap:10px;margin-top:16px}
+
+    /* MENU DRAWER */
+    .menu-overlay{
+      position:fixed;inset:0;background:rgba(10,20,40,.5);
+      z-index:150;opacity:0;pointer-events:none;transition:opacity .2s;
+    }
+    .menu-overlay.open{opacity:1;pointer-events:all}
+    .drawer{
+      position:fixed;top:0;right:0;width:260px;height:100%;background:white;z-index:151;
+      padding:20px 16px;padding-top:calc(20px + env(safe-area-inset-top));
+      transform:translateX(100%);transition:transform .25s cubic-bezier(.32,.72,0,1);
+      box-shadow:-8px 0 32px rgba(0,0,0,.15);overflow-y:auto;
+    }
+    .menu-overlay.open .drawer{transform:translateX(0)}
+    .drawer-sect{
+      font-size:11px;font-weight:800;color:var(--gray-400);
+      text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px;
+    }
+    .drawer-sect:first-child{margin-top:0}
+    .menu-row{
+      display:flex;align-items:center;gap:10px;padding:11px 12px;
+      border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;
+      color:var(--gray-700);-webkit-tap-highlight-color:transparent;
+    }
+    .menu-row:active{background:var(--gray-100)}
+    .menu-row .ico{font-size:20px;width:24px;text-align:center}
+
+    /* TOAST */
+    .toast{
+      position:fixed;bottom:110px;left:50%;transform:translateX(-50%) translateY(12px);
+      background:var(--gray-800);color:white;padding:10px 20px;border-radius:20px;
+      font-size:14px;font-weight:600;z-index:999;opacity:0;
+      transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap;max-width:90vw;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .hidden{display:none!important}
+
+    /* CATEGORY COLOR UTILITIES */
+    .c-obs{color:var(--c-obs)}.bg-obs{background:var(--c-obs)}.bgb-obs{background:var(--cb-obs)}.bl-obs{border-left-color:var(--c-obs)}
+    .c-ava{color:var(--c-ava)}.bg-ava{background:var(--c-ava)}.bgb-ava{background:var(--cb-ava)}.bl-ava{border-left-color:var(--c-ava)}
+    .c-seg{color:var(--c-seg)}.bg-seg{background:var(--c-seg)}.bgb-seg{background:var(--cb-seg)}.bl-seg{border-left-color:var(--c-seg)}
+    .c-mat{color:var(--c-mat)}.bg-mat{background:var(--c-mat)}.bgb-mat{background:var(--cb-mat)}.bl-mat{border-left-color:var(--c-mat)}
+    .c-def{color:var(--c-def)}.bg-def{background:var(--c-def)}.bgb-def{background:var(--cb-def)}.bl-def{border-left-color:var(--c-def)}
+  </style>
+</head>
+<body>
+
+<!-- ═══ SETUP SCREEN ═══════════════════════════════════════════ -->
+<div id="setup-screen" class="screen active">
+  <div class="setup-icon">🏗️</div>
+  <div class="setup-title">SuperObra</div>
+  <div class="setup-sub">Configurá tu empresa para empezar</div>
+  <div class="setup-card">
+    <h3>📋 Datos de la empresa</h3>
+    <div class="logo-drop" id="logoDrop" onclick="document.getElementById('logoInput').click()">
+      <span class="logo-drop-text">🏢<br>Tocá para subir tu logo<br><small style="opacity:.7">JPG, PNG · Opcional</small></span>
+    </div>
+    <div class="field">
+      <label>Nombre de la empresa</label>
+      <input type="text" id="setupName" placeholder="Ej: Constructora ABC" style="font-size:16px">
+    </div>
+    <div style="height:8px"></div>
+    <button class="btn btn-primary btn-full" onclick="finishSetup()" style="font-size:16px;padding:15px">
+      Comenzar →
+    </button>
+  </div>
+</div>
+
+<!-- ═══ MAIN SCREEN ═════════════════════════════════════════════ -->
+<div id="main-screen" class="screen">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="hlogo" id="headerLogo" onclick="document.getElementById('logoInput').click()">
+        <div class="ph">📷<br>logo</div>
+      </div>
+      <div class="htext">
+        <h1>SuperObra</h1>
+        <div class="co" id="headerCo">—</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="hdate" id="headerDate">—</div>
+      <button class="menu-btn" onclick="openMenu()">☰</button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <!-- Visit data -->
+    <div class="card">
+      <div class="card-title">📍 Datos de la visita</div>
+      <div class="field">
+        <label>Nombre de la obra</label>
+        <input type="text" id="obraInput" placeholder="Ej: Edificio Libertad, Torre Norte..." oninput="autoSave()">
+      </div>
+      <div class="field">
+        <label>Inspector responsable</label>
+        <input type="text" id="inspectorInput" placeholder="Nombre del inspector" oninput="autoSave()">
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card">
+      <div class="card-title">📊 Resumen</div>
+      <div class="sum-grid" id="sumGrid"></div>
+      <div class="sum-total">
+        <span>Total observaciones</span>
+        <span id="sumTotal">0</span>
+      </div>
+    </div>
+
+    <!-- Observations -->
+    <div class="obs-list" id="obsList"></div>
+    <div class="spacer"></div>
+  </div>
+
+  <!-- Action bar -->
+  <div class="action-bar">
+    <button class="btn btn-navy" onclick="onPDFClick()" style="padding:13px 16px">📄 PDF</button>
+    <button class="btn btn-primary" onclick="onNewObs()">📷 Nueva observación</button>
+  </div>
+</div>
+
+<!-- ═══ MODAL: NUEVA OBSERVACIÓN ════════════════════════════════ -->
+<div class="overlay" id="obsOverlay" onclick="overlayBg(event,'obsOverlay')">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sheet-title">Nueva observación</div>
+
+    <div class="photo-box" id="photoBox">
+      <div class="photo-ph" onclick="triggerCamera()">
+        <span>📷</span>
+        <span>Tocá para tomar foto</span>
+      </div>
+    </div>
+    <div class="retake-row hidden" id="retakeRow">
+      <button class="btn btn-outline btn-sm" onclick="triggerCamera()">🔄 Cambiar foto</button>
+    </div>
+
+    <div class="field">
+      <label>Categoría</label>
+      <select id="catSel">
+        <option value="Observación">🔵 Observación</option>
+        <option value="Avance">🟢 Avance</option>
+        <option value="Seguridad">🔴 Seguridad</option>
+        <option value="Material">🟣 Material</option>
+        <option value="Defecto">🟠 Defecto</option>
+      </select>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Piso / Nivel</label>
+        <input type="text" id="floorIn" placeholder="Ej: PB, 3°, Sub">
+      </div>
+      <div class="field">
+        <label>Zona / Sector</label>
+        <input type="text" id="zoneIn" placeholder="Ej: A, Baños, Sur">
+      </div>
+    </div>
+    <div class="field">
+      <label>Medida</label>
+      <input type="text" id="measIn" placeholder="Ej: 2.5m x 3m, grieta 15cm...">
+    </div>
+    <div class="field">
+      <label>Descripción</label>
+      <textarea id="descIn" placeholder="Describe la observación..."></textarea>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn btn-outline" onclick="closeObs()" style="flex:1">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveObs()" style="flex:2">✓ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MENU DRAWER ═════════════════════════════════════════════ -->
+<div class="menu-overlay" id="menuOverlay" onclick="if(event.target===this)closeMenu()">
+  <div class="drawer">
+    <div class="drawer-sect">Empresa</div>
+    <div class="menu-row" onclick="document.getElementById('logoInput').click();closeMenu()">
+      <span class="ico">🖼️</span>Cambiar logo
+    </div>
+    <div class="menu-row" onclick="editCoName()">
+      <span class="ico">✏️</span>Cambiar nombre
+    </div>
+    <div class="drawer-sect">Visita</div>
+    <div class="menu-row" onclick="newVisit()">
+      <span class="ico">🆕</span>Nueva visita
+    </div>
+    <div class="drawer-sect">Ayuda</div>
+    <div class="menu-row" onclick="showInstallTip();closeMenu()">
+      <span class="ico">📱</span>Instalar en iPhone
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INPUTS OCULTOS ══════════════════════════════════════════ -->
+<input type="file" accept="image/*" capture="environment" id="camInput"   class="hidden">
+<input type="file" accept="image/*"                       id="camNoCapt"  class="hidden">
+<input type="file" accept="image/png,image/jpeg,image/webp" id="logoInput" class="hidden">
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- jsPDF al final del body (no bloquea render) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/* ════════════════════════════════════════════════════════════════
+   CONSTANTES
+════════════════════════════════════════════════════════════════ */
+const CATS = {
+  'Observación':{ key:'obs', hex:[59,130,246]  },
+  'Avance':     { key:'ava', hex:[16,185,129]  },
+  'Seguridad':  { key:'seg', hex:[239,68,68]   },
+  'Material':   { key:'mat', hex:[139,92,246]  },
+  'Defecto':    { key:'def', hex:[249,115,22]  },
+};
+const CAT_SHORT = {'Observación':'OBS','Avance':'AVA','Seguridad':'SEG','Material':'MAT','Defecto':'DEF'};
+const STORE_KEY  = 'superobra_v3';
+const IN_IFRAME  = window.self !== window.top;
+
+/* ════════════════════════════════════════════════════════════════
+   ESTADO
+════════════════════════════════════════════════════════════════ */
+let state = {
+  company:{ name:'', logo:null, logoFmt:'JPEG' },
+  visit:  { obra:'', inspector:'' },
+  observations:[], nextId:1
+};
+let currentPhoto = null; // foto del modal en curso
+
+/* ════════════════════════════════════════════════════════════════
+   PERSISTENCIA
+════════════════════════════════════════════════════════════════ */
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch(e){ toast('⚠️ Poco espacio en el dispositivo'); }
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const p = JSON.parse(raw);
+      state.company      = Object.assign({}, state.company, p.company || {});
+      state.visit        = Object.assign({}, state.visit,   p.visit   || {});
+      state.observations = Array.isArray(p.observations) ? p.observations : [];
+      state.nextId       = p.nextId || state.observations.length + 1;
+    }
+  }catch(e){}
+}
+function autoSave(){
+  state.visit.obra      = document.getElementById('obraInput').value;
+  state.visit.inspector = document.getElementById('inspectorInput').value;
+  saveState();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   UTILIDADES
+════════════════════════════════════════════════════════════════ */
+function fmtDate(d){
+  d = d || new Date();
+  return d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+function esc(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+/* Detecta formato real de imagen para jsPDF.
+   Compresión vía canvas siempre devuelve JPEG, pero el logo
+   podría conservarse como PNG si se pidió explícitamente. */
+function imgFmt(url){
+  if(url && url.startsWith('data:image/png'))  return 'PNG';
+  if(url && url.startsWith('data:image/webp')) return 'WEBP';
+  return 'JPEG';
+}
+function fileToUrl(file){
+  return new Promise(function(ok,fail){
+    var r = new FileReader();
+    r.onload  = function(e){ ok(e.target.result); };
+    r.onerror = fail;
+    r.readAsDataURL(file);
+  });
+}
+/* Comprime preservando proporción, siempre salida JPEG */
+function compress(dataUrl, maxW, quality){
+  maxW    = maxW    || 1400;
+  quality = quality || 0.72;
+  return new Promise(function(ok){
+    var img = new Image();
+    img.onload = function(){
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if(w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      ok({ url: c.toDataURL('image/jpeg', quality), w: w, h: h });
+    };
+    img.onerror = function(){ ok({ url: dataUrl, w: 0, h: 0 }); };
+    img.src = dataUrl;
+  });
+}
+function imgDims(dataUrl){
+  return new Promise(function(ok){
+    var img = new Image();
+    img.onload  = function(){ ok({ w: img.naturalWidth, h: img.naturalHeight }); };
+    img.onerror = function(){ ok({ w: 0, h: 0 }); };
+    img.src = dataUrl;
+  });
+}
+/* Genera apple-touch-icon via canvas para "Añadir a inicio" en iOS.
+   Requiere que JS esté activo en el momento de instalar. */
+function injectAppleIcon(){
+  try{
+    var cv  = document.createElement('canvas');
+    cv.width = cv.height = 180;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#1a3355';
+    ctx.beginPath();
+    var r=32;
+    ctx.moveTo(r,0); ctx.lineTo(180-r,0);
+    ctx.arcTo(180,0,180,r,r); ctx.lineTo(180,180-r);
+    ctx.arcTo(180,180,180-r,180,r); ctx.lineTo(r,180);
+    ctx.arcTo(0,180,0,180-r,r); ctx.lineTo(0,r);
+    ctx.arcTo(0,0,r,0,r); ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 96px system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🏗️', 90, 96);
+    var link = document.createElement('link');
+    link.rel  = 'apple-touch-icon';
+    link.href = cv.toDataURL('image/png');
+    document.head.appendChild(link);
+  }catch(e){}
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SETUP
+════════════════════════════════════════════════════════════════ */
+function showSetup(){
+  document.getElementById('setup-screen').classList.add('active');
+  document.getElementById('main-screen').classList.remove('active');
+}
+function showMain(){
+  document.getElementById('setup-screen').classList.remove('active');
+  document.getElementById('main-screen').classList.add('active');
+  renderAll();
+}
+function finishSetup(){
+  var name = document.getElementById('setupName').value.trim();
+  if(!name){ toast('Ingresá el nombre de la empresa'); return; }
+  state.company.name = name;
+  saveState(); showMain();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   LOGO
+════════════════════════════════════════════════════════════════ */
+document.getElementById('logoInput').addEventListener('change', async function(){
+  var file = this.files[0]; this.value = '';
+  if(!file) return;
+  try{
+    toast('Procesando logo...');
+    var raw = await fileToUrl(file);
+    var res = await compress(raw, 400, 0.85);
+    state.company.logo    = res.url;
+    state.company.logoFmt = imgFmt(res.url); // siempre JPEG tras compress
+    saveState(); renderHeaderLogo(); renderLogoDrop();
+    toast('✅ Logo actualizado');
+  }catch(e){ toast('Error al cargar el logo'); }
+});
+function renderHeaderLogo(){
+  var el = document.getElementById('headerLogo');
+  if(!el) return;
+  el.innerHTML = state.company.logo
+    ? '<img src="'+state.company.logo+'" alt="logo">'
+    : '<div class="ph">📷<br>logo</div>';
+}
+function renderLogoDrop(){
+  var el = document.getElementById('logoDrop'); if(!el) return;
+  if(state.company.logo)
+    el.innerHTML = '<img src="'+state.company.logo+'" style="max-height:70px;object-fit:contain">';
+}
+
+/* ════════════════════════════════════════════════════════════════
+   RENDER
+════════════════════════════════════════════════════════════════ */
+function renderAll(){
+  document.getElementById('headerCo').textContent   = state.company.name || '—';
+  document.getElementById('headerDate').innerHTML   = fmtDate().replace(',','<br>');
+  document.getElementById('obraInput').value        = state.visit.obra;
+  document.getElementById('inspectorInput').value   = state.visit.inspector;
+  renderHeaderLogo(); renderSummary(); renderObsList();
+}
+function renderSummary(){
+  var html = '';
+  Object.entries(CATS).forEach(function(e){
+    var name=e[0], cfg=e[1];
+    var n = state.observations.filter(function(o){ return o.category===name; }).length;
+    html += '<div class="sum-item bgb-'+cfg.key+'">'
+      +'<div class="sum-count c-'+cfg.key+'">'+n+'</div>'
+      +'<div class="sum-lbl c-'+cfg.key+'">'+CAT_SHORT[name]+'</div>'
+      +'</div>';
+  });
+  document.getElementById('sumGrid').innerHTML  = html;
+  document.getElementById('sumTotal').textContent = state.observations.length;
+}
+function renderObsList(){
+  var el = document.getElementById('obsList');
+  if(!state.observations.length){
+    el.innerHTML = '<div class="empty">'
+      +'<span class="emo">📋</span>'
+      +'<p>Sin observaciones aún.<br>Tocá <strong>📷 Nueva observación</strong>.</p>'
+      +'</div>';
+    return;
+  }
+  el.innerHTML = state.observations.map(function(obs, i){
+    var cfg  = CATS[obs.category] || CATS['Observación'];
+    var tags = [
+      obs.floor   ? '<span class="obs-tag">🏢 '+obs.floor+'</span>'   : '',
+      obs.zone    ? '<span class="obs-tag">📍 '+obs.zone+'</span>'    : '',
+      obs.measure ? '<span class="obs-tag">📐 '+obs.measure+'</span>' : '',
+    ].filter(Boolean).join('');
+    return '<div class="obs-card bl-'+cfg.key+'">'
+      +'<div class="obs-hdr"><div class="obs-hdr-l">'
+      +'<span class="obs-num">#'+(i+1)+'</span>'
+      +'<span class="obs-badge bg-'+cfg.key+'">'+obs.category.toUpperCase()+'</span>'
+      +'</div>'
+      +'<button class="obs-del" onclick="deleteObs(\''+obs.id+'\')">✕</button>'
+      +'</div>'
+      +(obs.photo ? '<img class="obs-photo" src="'+obs.photo+'" alt="obs '+(i+1)+'" loading="lazy">' : '')
+      +((tags || obs.text) ? '<div class="obs-body">'
+        +(tags ? '<div class="obs-tags">'+tags+'</div>' : '')
+        +(obs.text ? '<div class="obs-text">'+esc(obs.text)+'</div>' : '')
+        +'</div>' : '')
+      +'</div>';
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   CÁMARA & MODAL
+   FIX CRÍTICO: "Cambiar foto" (triggerCamera dentro del modal
+   ya abierto) NO debe llamar resetForm(). Solo se resetea al
+   abrir el modal por primera vez (onNewObs).
+════════════════════════════════════════════════════════════════ */
+function onNewObs(){
+  currentPhoto = null;
+  if(IN_IFRAME){ openObsModal(true); return; }
+  var inp = document.getElementById('camInput');
+  inp.onchange = handlePhoto;
+  inp.click();
+}
+function triggerCamera(){
+  /* Llamado desde dentro del modal (retake) → solo cambia la foto */
+  var inp = IN_IFRAME
+    ? document.getElementById('camNoCapt')
+    : document.getElementById('camInput');
+  inp.onchange = handlePhoto;
+  inp.click();
+}
+async function handlePhoto(e){
+  var file = e.target.files[0]; e.target.value = '';
+  if(!file) return;
+  toast('Procesando foto...');
+  try{
+    var raw = await fileToUrl(file);
+    var res = await compress(raw);
+    currentPhoto = res.url;
+    var modalOpen = document.getElementById('obsOverlay').classList.contains('open');
+    if(modalOpen){
+      /* Modal ya abierto = retake → solo actualizar foto, form intacto */
+      renderPhotoBox();
+    } else {
+      /* Modal cerrado = nueva obs → abrir con form limpio */
+      openObsModal(true);
+    }
+  }catch(err){ toast('Error al procesar la foto'); }
+}
+function openObsModal(resetFields){
+  if(resetFields) resetForm();
+  renderPhotoBox();
+  document.getElementById('obsOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeObs(){
+  document.getElementById('obsOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  currentPhoto = null;
+}
+function renderPhotoBox(){
+  var box = document.getElementById('photoBox');
+  var ret = document.getElementById('retakeRow');
+  if(currentPhoto){
+    box.innerHTML = '<img src="'+currentPhoto+'" alt="preview">';
+    ret.classList.remove('hidden');
+  } else {
+    box.innerHTML = '<div class="photo-ph" onclick="triggerCamera()">'
+      +'<span>📷</span><span>Tocá para tomar foto</span></div>';
+    ret.classList.add('hidden');
+  }
+}
+function resetForm(){
+  document.getElementById('catSel').value   = 'Observación';
+  document.getElementById('floorIn').value  = '';
+  document.getElementById('zoneIn').value   = '';
+  document.getElementById('measIn').value   = '';
+  document.getElementById('descIn').value   = '';
+}
+function overlayBg(e, id){
+  if(e.target === document.getElementById(id)) closeObs();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   GUARDAR OBSERVACIÓN
+════════════════════════════════════════════════════════════════ */
+function saveObs(){
+  var cat   = document.getElementById('catSel').value;
+  var floor = document.getElementById('floorIn').value.trim();
+  var zone  = document.getElementById('zoneIn').value.trim();
+  var meas  = document.getElementById('measIn').value.trim();
+  var desc  = document.getElementById('descIn').value.trim();
+  if(!currentPhoto && !desc){
+    toast('Agregá al menos una foto o descripción');
+    return;
+  }
+  state.observations.push({
+    id:       'obs_' + Date.now(),
+    category:  cat,
+    floor:     floor,
+    zone:      zone,
+    measure:   meas,
+    text:      desc,
+    photo:     currentPhoto,
+    createdAt: new Date().toISOString()
+  });
+  state.nextId++;
+  saveState();
+  closeObs();
+  renderSummary();
+  renderObsList();
+  toast('✅ Observación guardada');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ELIMINAR
+════════════════════════════════════════════════════════════════ */
+function deleteObs(id){
+  if(!confirm('¿Eliminar esta observación?')) return;
+  state.observations = state.observations.filter(function(o){ return o.id !== id; });
+  saveState(); renderSummary(); renderObsList();
+  toast('Eliminada');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MENÚ
+════════════════════════════════════════════════════════════════ */
+function openMenu(){
+  document.getElementById('menuOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeMenu(){
+  document.getElementById('menuOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function editCoName(){
+  closeMenu();
+  var n = prompt('Nombre de la empresa:', state.company.name);
+  if(n && n.trim()){
+    state.company.name = n.trim();
+    saveState(); renderAll();
+    toast('✅ Nombre actualizado');
+  }
+}
+function newVisit(){
+  if(!confirm('¿Empezar nueva visita? Se borrarán las observaciones actuales.')) return;
+  state.visit        = { obra:'', inspector:'' };
+  state.observations = [];
+  state.nextId       = 1;
+  saveState(); renderAll(); closeMenu();
+  toast('🆕 Nueva visita iniciada');
+}
+function showInstallTip(){
+  alert('📱 Cómo instalar en iPhone:\n\n'
+    +'1. Abrí el archivo index.html en Safari\n'
+    +'2. Tocá el botón Compartir (□↑)\n'
+    +'3. Seleccioná "Añadir a inicio"\n'
+    +'4. Tocá "Añadir"\n\n'
+    +'Para instalación completa usá el link de GitHub Pages.');
+}
+
+/* ════════════════════════════════════════════════════════════════
+   PDF
+════════════════════════════════════════════════════════════════ */
+function onPDFClick(){
+  if(!state.observations.length){
+    toast('Agregá observaciones antes de generar el PDF');
+    return;
+  }
+  if(!window.jspdf){
+    toast('⚠️ Necesitás internet al menos la primera vez para el PDF');
+    return;
+  }
+  toast('⏳ Generando PDF...');
+  setTimeout(generatePDF, 120); // permite que el toast se renderice primero
+}
+async function generatePDF(){
+  try{
+    var jsPDF = window.jspdf.jsPDF;
+    var doc   = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    var PW=210, PH=297, M=14, CW=PW-M*2;
+    var y=0;
+
+    function newPage(){
+      doc.addPage(); y=0;
+      doc.setFillColor(26,51,85); doc.rect(0,0,PW,10,'F');
+      doc.setTextColor(255,255,255); doc.setFontSize(7); doc.setFont('helvetica','bold');
+      doc.text(state.company.name+' · Supervisión · '+fmtDate(), M, 7);
+      doc.setTextColor(245,158,11); doc.text('SuperObra', PW-M, 7, {align:'right'});
+      y=16;
+    }
+    function need(n){ if(y+n > PH-M) newPage(); }
+
+    /* ── Encabezado ── */
+    doc.setFillColor(26,51,85); doc.rect(0,0,PW,46,'F');
+    if(state.company.logo){
+      try{
+        doc.addImage(state.company.logo, state.company.logoFmt, M, 8, 28, 28);
+        doc.setTextColor(255,255,255); doc.setFontSize(18); doc.setFont('helvetica','bold');
+        doc.text(state.company.name, M+32, 21);
+        doc.setFontSize(9); doc.setFont('helvetica','normal');
+        doc.setTextColor(245,158,11); doc.text('Supervisión de Obra', M+32, 29);
+      }catch(_){
+        doc.setTextColor(255,255,255); doc.setFontSize(20); doc.setFont('helvetica','bold');
+        doc.text(state.company.name, M, 24);
+      }
+    } else {
+      doc.setTextColor(255,255,255); doc.setFontSize(20); doc.setFont('helvetica','bold');
+      doc.text(state.company.name, M, 24);
+      doc.setFontSize(9); doc.setFont('helvetica','normal');
+      doc.setTextColor(245,158,11); doc.text('Supervisión de Obra', M, 32);
+    }
+    doc.setTextColor(180,210,255); doc.setFontSize(8); doc.setFont('helvetica','normal');
+    doc.text(fmtDate(), PW-M, 20, {align:'right'});
+    doc.text('Generado con SuperObra', PW-M, 28, {align:'right'});
+    y=52;
+
+    /* ── Datos de visita ── */
+    doc.setFillColor(241,245,249); doc.roundedRect(M,y,CW,22,3,3,'F');
+    doc.setFontSize(7); doc.setFont('helvetica','bold'); doc.setTextColor(100,116,139);
+    doc.text('OBRA / PROYECTO', M+4, y+6);
+    doc.text('INSPECTOR', M+CW/2+4, y+6);
+    doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(30,41,59);
+    doc.text(state.visit.obra||'Sin especificar', M+4, y+15, {maxWidth:CW/2-8});
+    doc.text(state.visit.inspector||'Sin especificar', M+CW/2+4, y+15, {maxWidth:CW/2-8});
+    y+=28;
+
+    /* ── Resumen categorías ── */
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(71,85,105);
+    doc.text('RESUMEN DE OBSERVACIONES', M, y); y+=5;
+    var catArr = Object.entries(CATS);
+    var bw     = CW / catArr.length;
+    catArr.forEach(function(entry, i){
+      var name=entry[0], cfg=entry[1];
+      var x = M + i*bw;
+      var n = state.observations.filter(function(o){ return o.category===name; }).length;
+      doc.setFillColor(cfg.hex[0],cfg.hex[1],cfg.hex[2]);
+      doc.roundedRect(x, y, bw-2, 22, 3, 3, 'F');
+      doc.setTextColor(255,255,255); doc.setFontSize(16); doc.setFont('helvetica','bold');
+      doc.text(String(n), x+(bw-2)/2, y+12, {align:'center'});
+      doc.setFontSize(7); doc.text(CAT_SHORT[name], x+(bw-2)/2, y+19, {align:'center'});
+    });
+    doc.setFillColor(30,41,59); doc.setTextColor(255,255,255);
+    doc.setFontSize(8); doc.setFont('helvetica','bold');
+    doc.text('TOTAL: '+state.observations.length, PW-M, y+12, {align:'right'});
+    y+=30;
+
+    /* ── Detalle de observaciones ── */
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(71,85,105);
+    doc.text('DETALLE DE OBSERVACIONES', M, y); y+=6;
+
+    for(var i=0; i<state.observations.length; i++){
+      var obs = state.observations[i];
+      var cfg = CATS[obs.category] || CATS['Observación'];
+
+      need(20);
+
+      /* Barra categoría */
+      doc.setFillColor(cfg.hex[0],cfg.hex[1],cfg.hex[2]);
+      doc.rect(M, y, CW, 9, 'F');
+      doc.setTextColor(255,255,255); doc.setFontSize(8); doc.setFont('helvetica','bold');
+      doc.text('#'+(i+1)+'  '+obs.category.toUpperCase(), M+3, y+6);
+      if(obs.createdAt){
+        var dt = new Date(obs.createdAt);
+        doc.setFont('helvetica','normal'); doc.setFontSize(7);
+        doc.text(dt.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}), PW-M-2, y+6, {align:'right'});
+      }
+      y+=11;
+
+      /* Metadata */
+      var meta = [
+        obs.floor   ? 'Piso: '+obs.floor    : '',
+        obs.zone    ? 'Zona: '+obs.zone     : '',
+        obs.measure ? 'Medida: '+obs.measure : '',
+      ].filter(Boolean);
+      if(meta.length){
+        need(10);
+        doc.setFillColor(248,250,252); doc.rect(M,y,CW,8,'F');
+        doc.setTextColor(71,85,105); doc.setFontSize(8); doc.setFont('helvetica','normal');
+        doc.text(meta.join('   ·   '), M+3, y+5.5, {maxWidth:CW-6});
+        y+=10;
+      }
+
+      /* Descripción */
+      if(obs.text){
+        need(12);
+        doc.setTextColor(30,41,59); doc.setFontSize(9); doc.setFont('helvetica','normal');
+        var lines = doc.splitTextToSize(obs.text, CW-4);
+        for(var l=0; l<lines.length; l++){
+          need(6);
+          doc.text(lines[l], M+2, y);
+          y+=5.2;
+        }
+        y+=2;
+      }
+
+      /* Foto — proporciones originales */
+      if(obs.photo){
+        try{
+          var d = await imgDims(obs.photo);
+          if(d.w > 0){
+            var ratio = d.h / d.w;
+            var iW    = CW;
+            var iH    = iW * ratio;
+            var maxH  = 88;
+            if(iH > maxH){ iH = maxH; iW = maxH / ratio; }
+            need(iH + 4);
+            doc.addImage(obs.photo,'JPEG', M+(CW-iW)/2, y, iW, iH, undefined, 'FAST');
+            y += iH + 5;
+          }
+        }catch(_){}
+      }
+
+      /* Separador */
+      need(6);
+      doc.setDrawColor(226,232,240); doc.setLineWidth(0.3);
+      doc.line(M, y, M+CW, y); y+=6;
+    }
+
+    /* ── Pie ── */
+    doc.setFillColor(26,51,85); doc.rect(0, PH-14, PW, 14, 'F');
+    doc.setTextColor(180,210,255); doc.setFontSize(7); doc.setFont('helvetica','normal');
+    doc.text(state.company.name+' · '+fmtDate()+' · '+state.observations.length+' observaciones', M, PH-6);
+    doc.setTextColor(245,158,11); doc.text('SuperObra', PW-M, PH-6, {align:'right'});
+
+    var fname = 'supervision_'
+      + (state.visit.obra||'obra').replace(/\s+/g,'_')
+      + '_' + new Date().toISOString().slice(0,10) + '.pdf';
+    doc.save(fname);
+    toast('📄 PDF generado y guardado');
+  }catch(err){
+    console.error('PDF error:',err);
+    toast('Error al generar el PDF — revisá la consola');
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TOAST
+════════════════════════════════════════════════════════════════ */
+var toastTmr = null;
+function toast(msg){
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTmr);
+  toastTmr = setTimeout(function(){ el.classList.remove('show'); }, 2800);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SERVICE WORKER (solo fuera de iframe)
+════════════════════════════════════════════════════════════════ */
+if('serviceWorker' in navigator && !IN_IFRAME){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', function(){
+  loadState();
+  injectAppleIcon();
+  if(!state.company.name){ showSetup(); } else { showMain(); }
+});
+</script>
+</body>
+</html>
